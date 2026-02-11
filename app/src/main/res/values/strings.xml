@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">Cifras</string>
+    <string name="caixa_textoCodificado">Escreva a sua mensagem codificada aqui…</string>
+    <string name="mensagem_codificada_label">Mensagem codificada:</string>
+    <string name="algoritmo_label">Escolha o algoritmo de descodificação</string>
+    <string name="chave_label">Chave (se necessário):</string>
+    <string name="selecionar_algoritmo_hint">Algoritmo</string>
+    <string name="cifra_cesar">Escolha um algoritmo de decifração</string>
+    <string name="chave_hint">Introduzir chave…</string>
+    <string name="magic_button_text">✨ Magia 🪄</string>
+    <string name="decifer_button_text">Decifrar</string>
+    <string name="decifered_msg_txt">A sua mensagem decifrada</string>
+    <string name="arrow_up">↑</string>
+    <string name="arrow_down">↓</string>
+    <string name="arrow_left">←</string>
+    <string name="arrow_right">→</string>
+    <string-array name="algoritmos_array">
+        <item>Alfabeto Invertido</item>
+        <item>Alfabeto Transposto</item>
+        <item>Caracol</item>
+        <item>Carangueijo</item>
+        <item>Data</item>
+        <item>Horizontal</item>
+        <item>Metades</item>
+        <item>Numeral</item>
+        <item>Palavra Chave</item>
+        <item>Passa Melros</item>
+        <item>Romano Árabe</item>
+        <item>Vertical</item>
+    </string-array>
+</resources>
