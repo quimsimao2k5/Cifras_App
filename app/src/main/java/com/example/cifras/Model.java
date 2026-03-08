@@ -47,7 +47,7 @@ public class Model {
         this.cifras.put("Alfabeto Invertido",new CifraAlfaInvertido());
         this.cifras.put("Alfabeto Transposto", new CifraAlfaTrans());
         this.cifras.put("Caracol", new CifraCaracol());
-        this.cifras.put("Carangueijo", new CifraCarangueijo());
+        this.cifras.put("Caranguejo", new CifraCarangueijo());
         this.cifras.put("Data", new CifraData());
         this.cifras.put("Horizontal", new CifraHorizontal());
         this.cifras.put("Metades", new CifraMetades());
