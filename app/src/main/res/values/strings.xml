@@ -9,16 +9,28 @@
     <string name="chave_hint">Introduzir chave…</string>
     <string name="magic_button_text">✨ Magia 🪄</string>
     <string name="decifer_button_text">Decifrar</string>
+    <string name="cipher_button_text">Cifrar</string>
     <string name="decifered_msg_txt">A sua mensagem decifrada</string>
     <string name="arrow_up">↑</string>
     <string name="arrow_down">↓</string>
     <string name="arrow_left">←</string>
     <string name="arrow_right">→</string>
+    <string name="open_nav">Abrir menu</string>
+    <string name="close_nav">Fechar menu</string>
+    <string name="sobre">Info</string>
+    <string name="settings">Definições</string>
+    <string name="home">Início</string>
+    <string name="direcom">Direção</string>
+    <string name="addVocab">De modo a reconhecer palavras no Botão Mágico e no Anagrama, a app alimenta-se de palavras portuguesas populares. Caso não reconheça palavras que tencionas podes adicionar aqui manualmente.</string>
+    <string name="palAdd">Palavras (separadas por espaço)</string>
+    <string name="adicionarSet">Adicionar</string>
+    <string name="removerSet">Remover</string>
     <string-array name="algoritmos_array">
         <item>Alfabeto Invertido</item>
         <item>Alfabeto Transposto</item>
+        <item>Anagrama</item>
         <item>Caracol</item>
-        <item>Carangueijo</item>
+        <item>Caranguejo</item>
         <item>Data</item>
         <item>Horizontal</item>
         <item>Metades</item>

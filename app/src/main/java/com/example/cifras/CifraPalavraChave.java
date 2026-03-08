@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-public class CifraPalavraChave extends Cifra {
+public class CifraPalavraChave extends Cifra implements Chaveiro{
     private String chave;
     public CifraPalavraChave() {
         super();this.chave="";
@@ -49,14 +49,19 @@ public class CifraPalavraChave extends Cifra {
     }
 
     @Override
-    public String decifra(String[] dados) {
-        this.chave=dados[1];
-        List<Character> mensagem = dados[0].chars()
+    public String decifra(DadosCifra dados) {
+        this.chave=dados.getChave();
+        List<Character> mensagem = dados.getMensagem().chars()
                 .mapToObj(c -> (char) c)
                 .collect(Collectors.toList());
         Map<Character,Character> tabela = this.geraTabela();
         return mensagem.stream()
                 .map(p-> String.valueOf(tabela.getOrDefault(p,p)))
                 .collect(java.util.stream.Collectors.joining());
+    }
+
+    @Override
+    public String cifra(DadosCifra dados) {
+        return this.decifra(dados);
     }
 }

@@ -1,25 +1,36 @@
 package com.example.cifras;
 
+import android.content.Intent;
 import android.os.Bundle;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 
+import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -44,11 +55,16 @@ public class MainActivity extends AppCompatActivity {
     private TextView direction2;
     private SwitchMaterial switchDir;
     private LinearLayout directionInfo;
+    private DrawerLayout drawerLayout;
+    private ActionBarDrawerToggle toggle;
+    private boolean isLocked = false; // Estado do cadeado (false = aberto, true = fechado)
+
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        this.model = new Model(this);
+        this.model = Model.getInstance(this);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
@@ -133,6 +149,64 @@ public class MainActivity extends AppCompatActivity {
         //acoes dos botoes
         deciferButton.setOnClickListener(v -> this.decifra());
         magicButton.setOnClickListener(m->this.magicButtonAction());
+
+        // Configurar DrawerLayout e NavigationView
+        drawerLayout = findViewById(R.id.drawer_layout);
+        NavigationView navigationView = findViewById(R.id.nav_view);
+        Toolbar toolbar = findViewById(R.id.toolbar);
+
+        setSupportActionBar(toolbar);
+
+        // Remover o título da Toolbar
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayShowTitleEnabled(false);
+        }
+
+        toggle = new ActionBarDrawerToggle(this, drawerLayout, toolbar, R.string.open_nav, R.string.close_nav);
+        drawerLayout.addDrawerListener(toggle);
+        toggle.syncState();
+
+        navigationView.setNavigationItemSelectedListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.nav_home) {
+                // Já estás na home
+            } else if (id == R.id.nav_settings) {
+                Intent intent = new Intent(MainActivity.this, SettingActivity.class);
+                startActivity(intent);
+            } else if (id == R.id.nav_about) {
+                Intent intent = new Intent(MainActivity.this, AboutActivity.class);
+                startActivity(intent);
+            }
+            drawerLayout.closeDrawers();
+            return true;
+        });
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.toolbar_menu, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == R.id.action_lock_toggle) {
+            // Alternar estado do cadeado
+            isLocked = !isLocked;
+
+            // Mudar o ícone baseado no estado
+            if (isLocked) {
+                item.setIcon(R.drawable.ic_lock_closed);
+                deciferButton.setText(R.string.cipher_button_text); // Muda para "Cifrar"
+                magicButton.setVisibility(Button.GONE); // Esconde o botão mágico
+            } else {
+                item.setIcon(R.drawable.ic_lock_open);
+                deciferButton.setText(R.string.decifer_button_text); // Muda para "Decifrar"
+                magicButton.setVisibility(Button.VISIBLE); // Mostra o botão mágico
+            }
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 
     protected void decifra() {
@@ -166,14 +240,18 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
         }
-        List<String> dados = new ArrayList<String>(Arrays.asList(algoritmo, mensagem));
-        if (model.isChaveiro(algoritmo) || algoritmo.equals("Numeral")) {
-            dados.add(chave);
+        DadosCifra dados = new DadosCifra(mensagem, chave, direcao, algoritmo);
+
+        // Verificar estado do cadeado e chamar método apropriado
+        String resultado;
+        if (isLocked) {
+            // Modo cifrar (cadeado fechado)
+            resultado = model.cifra(dados);
+        } else {
+            // Modo decifrar (cadeado aberto)
+            resultado = model.decifra(dados);
         }
-        if (model.isDirectionable(algoritmo)) {
-            dados.add(direcao);
-        }
-        String resultado = model.decifra(dados.toArray(new String[0]));
+
         typingInsert(deciferedText, resultado, 20, 3);
     }
 

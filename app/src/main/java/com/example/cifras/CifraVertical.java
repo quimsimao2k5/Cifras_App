@@ -3,20 +3,20 @@ package com.example.cifras;
 import java.util.ArrayList;
 import java.util.List;
 
-public class CifraVertical extends Cifra {
+public class CifraVertical extends Cifra implements Chaveiro{
 
     public CifraVertical() {
         super();
     }
 
     @Override
-    public String decifra(String[] dados) {
+    public String decifra(DadosCifra dados) {
         StringBuilder tudo = new StringBuilder();
-        String[] frase = dados[0].split(" ");
-        String dir = dados[2].toUpperCase();
+        String[] frase = dados.getMensagem().split(" ");
+        String dir = dados.getDirecao().toUpperCase();
         int chave = 0;
         try {
-            chave = Integer.parseInt(dados[1]);//numero de linhas
+            chave = Integer.parseInt(dados.getChave());//numero de linhas
         } catch (NumberFormatException e){
             return "Chave deve ser número";
         }
@@ -96,5 +96,67 @@ public class CifraVertical extends Cifra {
         }
         tudo.setLength(tudo.length() - 1);
         return tudo.toString();
+    }
+
+    @Override
+    public String cifra(DadosCifra dados) {
+        int chave;
+        try {
+            chave = Integer.parseInt(dados.getChave());
+        } catch (NumberFormatException e) {
+            return "Chave deve ser um número";
+        }
+        String[] mensagem = dados.getMensagem().split(" ");
+        StringBuilder cifrada = new StringBuilder();
+        String dir = dados.getDirecao().toUpperCase();
+        for (String palavra:mensagem){
+            StringBuilder aux = new StringBuilder(palavra);
+            int sobra = palavra.length() % chave;
+            String[] firstPart;
+            String[] lastPart;
+            if (sobra>0) {
+                firstPart = aux.substring(0,palavra.length()-sobra).split("");
+                lastPart = aux.substring(palavra.length()-sobra).split("");
+            } else {
+                firstPart = aux.substring(0,palavra.length()-chave).split("");
+                lastPart = aux.substring(palavra.length()-chave).split("");
+            }
+            int step;
+            int inicio;
+            int end;
+            if (dir.equals("C")){
+                inicio = chave-1;
+                step = -1;
+                end = -1;
+                int i = 0;
+                int j = lastPart.length-1;
+                while(i<j){
+                    String temp = lastPart[i];
+                    lastPart[i++] = lastPart[j];
+                    lastPart[j--] = temp;
+                }
+            } else if (dir.equals("B")) {
+                step = 1;
+                inicio=0;
+                end = chave;
+            } else {
+                return "Direção deve ser C (cima) ou B (baixo)";
+            }
+            for (int i = inicio; i != end ; i+=step) {
+                for (int j = i; j < firstPart.length; j+=chave) {
+                    cifrada.append(firstPart[j]);
+                }
+                for (int j = 0; j < lastPart.length; j++) {
+                    if (!lastPart[j].equals("-1")){
+                        cifrada.append(lastPart[j]);
+                        lastPart[j] = "-1";
+                        break;
+                    }
+                }
+            }
+            cifrada.append(" ");
+        }
+        cifrada.setLength(cifrada.length()-1);
+        return cifrada.toString();
     }
 }

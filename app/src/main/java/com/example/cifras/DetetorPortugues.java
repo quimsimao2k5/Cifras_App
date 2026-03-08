@@ -2,6 +2,7 @@ package com.example.cifras;
 
 import android.content.Context;
 import java.io.BufferedReader;
+import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -12,17 +13,30 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 public class DetetorPortugues {
 
     private Set<String> palavras;
     private Map<Character,Double> letras;
+    private String ficheiro;
+    private Boolean modificou = false;
+    private Context context;
 
-    public DetetorPortugues(Context context){
+    public DetetorPortugues(Context context, String ficheiro){
         this.init();
+        this.context = context.getApplicationContext();
+        this.ficheiro = ficheiro;
         try {
-            InputStream is = context.getAssets().open("palavrasTugas.txt");
-            this.carregarDicionario(is);
+            // Tentar ler do armazenamento interno primeiro
+            java.io.File internalFile = new java.io.File(this.context.getFilesDir(), this.ficheiro);
+            if (internalFile.exists()) {
+                this.carregarDicionario(new java.io.FileInputStream(internalFile));
+            } else {
+                // Primeira vez: ler dos assets
+                InputStream is = this.context.getAssets().open(this.ficheiro);
+                this.carregarDicionario(is);
+            }
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -34,7 +48,7 @@ public class DetetorPortugues {
     }
 
     private void init(){
-        this.palavras = new HashSet<>();
+        this.palavras = new TreeSet<>();
         this.letras = new HashMap<>();
         this.letras.put('a',14.63);
         this.letras.put('b',1.04);
@@ -78,6 +92,32 @@ public class DetetorPortugues {
         }
     }
 
+    public void updateFicheiro(){
+        if(this.modificou) {
+            try {
+                java.io.File internalFile = new java.io.File(this.context.getFilesDir(), this.ficheiro);
+                FileWriter writer = new FileWriter(internalFile, false);
+                for (String pal : this.palavras)
+                    writer.write(pal + "\n");
+                writer.close();
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            } finally {
+                this.modificou = false;
+            }
+        }
+    }
+
+    public void addPalavra(String pal){
+        this.modificou=true;
+        this.palavras.addAll(Arrays.asList(pal.toLowerCase().replaceAll("[^a-zA-Záàâãéèêíïóôõöúçñ]","").split(" ")));
+    }
+
+    public void removePalavra(String pal){
+        this.modificou=true;
+        Arrays.asList(pal.toLowerCase().replaceAll("[^a-zA-Záàâãéèêíïóôõöúçñ]", "").split(" ")).forEach(this.palavras::remove);
+    }
+
     public boolean ePalavraPortuguesa(String palavra) {
         if (palavras.isEmpty()) return false;
         return palavras.contains(palavra.toLowerCase());
@@ -96,8 +136,11 @@ public class DetetorPortugues {
             for (int j = i+1; j <=tamanho ; j++) {
                 String substring = alvo.substring(i,j);
                 if (this.ePalavraPortuguesa(substring)){
-                    counter[0]=Integer.toString(Math.max(Integer.parseInt(counter[0]),substring.length()));
-                    counter[1]=substring;
+                    int max = Math.max(Integer.parseInt(counter[0]),substring.length());
+                    if (max == substring.length()){
+                        counter[0]=Integer.toString(max);
+                        counter[1]=substring;
+                    }
                 }
             }
         }
@@ -132,4 +175,5 @@ public class DetetorPortugues {
         }
         return wordsCorrigidas.stream().mapToDouble(this::ratingPalavra).sum();
     }
+
 }

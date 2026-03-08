@@ -2,8 +2,6 @@ package com.example.cifras;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
 
 public abstract class Cifra {
 
@@ -13,5 +11,32 @@ public abstract class Cifra {
         return new HashMap<>();
     }
 
-    public abstract String decifra(String[] dados);
+    public abstract String decifra(DadosCifra dados);
+
+    public abstract String cifra(DadosCifra dados);
 }
+
+/*
+Cifras involutivas (cifra que é a sua própria inversa, pela implementação):
+
+Feitas:
+AlfaInvertido - Testada
+AlfaTrans - Testada
+Carangueijo - Testada
+Data - Testada
+Numeral - Testada
+Palavra-Chave - Testada
+Romano-Árabe - Testada
+
+Cifras não involutivas:
+
+Feitas:
+Anagrama - Testada
+Metades - Testada
+Passa-Melros - Testada
+Caracol - Testada
+Vertical - Testada
+Horizontal - Testada
+
+TODO Por fazer:
+* */

@@ -1,6 +1,7 @@
 package com.example.cifras;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -8,6 +9,7 @@ import java.util.Map;
 public class CifraNumeral extends Cifra {
 
     private String chave;
+    private boolean cifrar = false;
     public CifraNumeral() {
         super();this.chave="";
     }
@@ -22,11 +24,11 @@ public class CifraNumeral extends Cifra {
         return pares;
     }
 
-    protected Map<String,Character> geraTabelaNumeral(){
+    protected Map<String,String> geraTabelaNumeral(){
         int chave = Integer.parseInt(this.chave);
         int limite = chave+26;
         char inicio = 'A';
-        Map<String,Character> tabela = new HashMap<String, Character>();
+        Map<String,String> tabela = new HashMap<>();
         for (int i = chave; i <limite ; i++,inicio = (char)(inicio+1)) {
             String keyM = "";
             if (i<10){
@@ -35,23 +37,36 @@ public class CifraNumeral extends Cifra {
             else {
                 keyM = ""+i;
             }
-            tabela.put(keyM,inicio);
+            tabela.put(keyM,String.valueOf(inicio));
+            tabela.put(String.valueOf(inicio),keyM);
         }
         return tabela;
     }
 
     @Override
-    public String decifra(String[] dados) {
-        if (dados.length>1){
-            this.chave=!dados[1].isEmpty()?dados[1]:"1";
+    public String decifra(DadosCifra dados) {
+        if (!dados.getChave().isEmpty()){
+            this.chave=dados.getChave();
         }
         else {
             this.chave = "1";
         }
-        Map<String,Character> tabela = this.geraTabelaNumeral();
-        List<String> pares = this.extrairParesComReplace(dados[0]);
+        Map<String,String> tabela = this.geraTabelaNumeral();
+        List<String> pares;
+        if (!this.cifrar) pares = this.extrairParesComReplace(dados.getMensagem());
+        else pares = new ArrayList<>(Arrays.asList(dados.getMensagem().split("")));
         return pares.stream()
-                .map(p -> String.valueOf(tabela.getOrDefault(p, '&')))
+                .map(p -> String.valueOf(tabela.getOrDefault(p, "&")))
                 .collect(java.util.stream.Collectors.joining());
+    }
+
+    @Override
+    public String cifra(DadosCifra dados) {
+        this.cifrar = true;
+        try {
+            return this.decifra(dados);
+        } finally {
+            this.cifrar = false;
+        }
     }
 }

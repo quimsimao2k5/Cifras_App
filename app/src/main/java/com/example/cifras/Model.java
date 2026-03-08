@@ -13,13 +13,27 @@ import java.util.Objects;
 import java.util.Set;
 
 public class Model {
+    private static Model instance;
+
     private Map<String,Cifra> cifras;
     public Set<String> chaveiros;
 
     private DetetorPortugues detetor;
+
+    public static Model getInstance(Context context) {
+        if (instance == null) {
+            instance = new Model(context);
+        }
+        return instance;
+    }
+
+    public static Model getInstance() {
+        return instance;
+    }
+
     public Model(Context context){
+        this.detetor = new DetetorPortugues(context,"palavrasTugas.txt");
         this.init();
-        this.detetor = new DetetorPortugues(context);
     }
 
     public Model(DetetorPortugues det){
@@ -29,6 +43,7 @@ public class Model {
 
     private void init(){
         this.cifras = new HashMap<>();
+        this.cifras.put("Anagrama", new Anagrama(detetor));
         this.cifras.put("Alfabeto Invertido",new CifraAlfaInvertido());
         this.cifras.put("Alfabeto Transposto", new CifraAlfaTrans());
         this.cifras.put("Caracol", new CifraCaracol());
@@ -41,23 +56,20 @@ public class Model {
         this.cifras.put("Passa Melros", new CifraPassaMelros());
         this.cifras.put("Romano Árabe", new CifraRomanoArabe());
         this.cifras.put("Vertical", new CifraVertical());
-        this.chaveiros = new HashSet<>(Arrays.asList("Alfabeto Transposto"
-                ,"Data","Palavra Chave","Passa Melros","Horizontal","Vertical"));
+        this.chaveiros = new HashSet<>();
+        for (Map.Entry<String,Cifra> entry:this.cifras.entrySet()){
+            if (entry.getValue() instanceof Chaveiro){
+                this.chaveiros.add(entry.getKey());
+            }
+        }
     }
 
-    public String decifra(String[] dados){
-        String direcao= "";
-        String chave = "";
-        String mensagem;
-        String tipo;
-        if (dados.length == 4){
-            direcao = dados[3];
-        }
-        if (dados.length>=3) {
-            chave = dados[2];
-        }
-        mensagem = dados[1];
-        tipo = dados[0];
+    public String cifra(DadosCifra dados){
+        String tipo = dados.getTipo();
+        String mensagem = dados.getMensagem();
+        String chave = dados.getChave();
+        String direcao = dados.getDirecao();
+
         Cifra algoritmo = this.cifras.get(tipo);
         if (algoritmo == null || tipo.isEmpty()){
             return "Escolha uma cifra válida";
@@ -68,7 +80,27 @@ public class Model {
         } else if ((tipo.equals("Vertical") || tipo.equals("Horizontal")) && direcao.isEmpty()) {
             return "Escolha uma direção";
         }
-        String[] dadosLimpos = new String[]{mensagem,chave,direcao};
+        DadosCifra dadosLimpos = new DadosCifra(mensagem,chave,direcao);
+        return algoritmo.cifra(dadosLimpos);
+    }
+
+    public String decifra(DadosCifra dados){
+        String tipo = dados.getTipo();
+        String mensagem = dados.getMensagem();
+        String chave = dados.getChave();
+        String direcao = dados.getDirecao();
+
+        Cifra algoritmo = this.cifras.get(tipo);
+        if (algoritmo == null || tipo.isEmpty()){
+            return "Escolha uma cifra válida";
+        } else if (mensagem.isEmpty()) {
+            return "Mensagem Vazia";
+        } else if (this.chaveiros.contains(tipo) && chave.isEmpty()) {
+            return "Chave Vazia";
+        } else if ((tipo.equals("Vertical") || tipo.equals("Horizontal")) && direcao.isEmpty()) {
+            return "Escolha uma direção";
+        }
+        DadosCifra dadosLimpos = new DadosCifra(mensagem, chave, direcao);
         return algoritmo.decifra(dadosLimpos);
     }
 
@@ -106,16 +138,17 @@ public class Model {
         Set<String> algoritmosSimples = new HashSet<>(this.cifras.keySet());
         algoritmosSimples.removeAll(this.chaveiros);
         algoritmosSimples.remove("Caracol");
+        algoritmosSimples.remove("Anagrama");
         Set<String> chaveirosNew = new HashSet<>(this.chaveiros);
         chaveirosNew.removeAll(Arrays.asList("Data","Palavra Chave"));
         chaveirosNew.add("Numeral");
         Map<String,Double> ratings= new HashMap<>();
-        if (!this.cifras.get("Caracol").decifra(new String[]{mensagem}).equals("Comprimento Inválido.")){
+        if (!this.cifras.get("Caracol").decifra(new DadosCifra(mensagem)).equals("Comprimento Inválido.")){
             algoritmosSimples.add("Caracol");
         }
         for (String alg:algoritmosSimples){
             String decifrada = this.cifras.get(alg)
-                            .decifra(new String[]{mensagem});
+                            .decifra(new DadosCifra(mensagem));
             String key = decifrada + " // " + alg;
             ratings.put(key,this.detetor.ratingFrase(decifrada));
         }
@@ -123,7 +156,7 @@ public class Model {
             switch (algCha){
                 case "Alfabeto Transposto":
                     for (char cl = 'B'; cl<='Z'; cl = (char) (cl+1)){
-                        String decifrada = this.cifras.get(algCha).decifra(new String[]{mensagem,Character.toString(cl)});
+                        String decifrada = this.cifras.get(algCha).decifra(new DadosCifra(mensagem,Character.toString(cl)));
                         String key = decifrada + " // " + algCha + " Chave: " + cl;
                         ratings.put(key,this.detetor.ratingFrase(decifrada));
                     }
@@ -131,7 +164,7 @@ public class Model {
                 case "Passa Melros":
                     for (int i = 0; i < 6; i++) {
                         String decifrada = this.cifras.get(algCha)
-                                .decifra(new String[]{mensagem,Integer.toString(i)});
+                                .decifra(new DadosCifra(mensagem,Integer.toString(i)));
                         String key = decifrada + " // " + algCha + " Chave: " + i;
                         ratings.put(key,this.detetor.ratingFrase(decifrada));
                     }
@@ -139,7 +172,7 @@ public class Model {
                 case "Numeral":
                     for (int i = 2; i <= 40; i++) {
                         String decifrada = this.cifras.get(algCha)
-                                .decifra(new String[]{mensagem,Integer.toString(i)});
+                                .decifra(new DadosCifra(mensagem,Integer.toString(i)));
                         String key = decifrada + " // " + algCha + " Chave: " + i;
                         ratings.put(key,this.detetor.ratingFrase(decifrada));
                     }
@@ -148,7 +181,7 @@ public class Model {
                     for (String d:new String[]{"C","B"}){
                         for (int i = 1; i < 6; i++) {
                             String decifrada = this.cifras.get(algCha)
-                                    .decifra(new String[]{mensagem,Integer.toString(i),d});
+                                    .decifra(new DadosCifra(mensagem,Integer.toString(i),d));
                             if (!decifrada.equals("Direção Inválida") && !decifrada.equals("Chave deve ser número")) {
                                 String key = decifrada + " // " + algCha + " Chave: " + i + d;
                                 ratings.put(key, this.detetor.ratingFrase(decifrada));
@@ -160,7 +193,7 @@ public class Model {
                     for (String d:new String[]{"E","D"}){
                         for (int i = 1; i < 6; i++) {
                             String decifrada = this.cifras.get(algCha)
-                                    .decifra(new String[]{mensagem,Integer.toString(i),d});
+                                    .decifra(new DadosCifra(mensagem,Integer.toString(i),d));
                             if (!decifrada.equals("Direção Inválida") && !decifrada.equals("Chave deve ser número")) {
                                 String key = decifrada + " // " + algCha + " Chave: " + i + d;
                                 ratings.put(key, this.detetor.ratingFrase(decifrada));
@@ -182,5 +215,17 @@ public class Model {
                 .map(Map.Entry::getKey)
                 .orElse("Nenhuma mensagem decifrada detetada.");
 
+    }
+
+    public void addPal(String pal){
+        this.detetor.addPalavra(pal);
+    }
+
+    public void removePal(String pal){
+        this.detetor.removePalavra(pal);
+    }
+
+    public void gravaSetPalavras(){
+        this.detetor.updateFicheiro();
     }
 }

@@ -27,9 +27,9 @@ public class CifraAlfaInvertido extends Cifra{
     }
 
     @Override
-    public String decifra(String[] dados) {
+    public String decifra(DadosCifra dados) {
         Map<Character,Character> tabela = this.geraTabela();
-        String mensagem = dados[0];
+        String mensagem = dados.getMensagem();
         if (mensagem == null || mensagem.isEmpty()) return "";
 
         StringBuilder sb = new StringBuilder(mensagem.length());
@@ -37,5 +37,10 @@ public class CifraAlfaInvertido extends Cifra{
             sb.append(tabela.getOrDefault(ch,ch));
         }
         return sb.toString();
+    }
+
+    @Override
+    public String cifra(DadosCifra dados) {
+        return this.decifra(dados);
     }
 }

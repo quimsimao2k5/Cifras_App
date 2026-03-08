@@ -5,8 +5,8 @@ public class CifraCarangueijo extends Cifra{
         super();
     }
     @Override
-    public String decifra(String[] dados) {
-        char[] resultado = dados[0].toCharArray();
+    public String decifra(DadosCifra dados) {
+        char[] resultado = dados.getMensagem().toCharArray();
         int i = 0;
         int j = resultado.length-1;
         char temp;
@@ -17,5 +17,11 @@ public class CifraCarangueijo extends Cifra{
             i++;j--;
         }
         return String.valueOf(resultado);
+    }
+
+    @Override
+    public String cifra(DadosCifra dados) {
+        dados.setMensagem(dados.getMensagem().toUpperCase());
+        return this.decifra(dados);
     }
 }
