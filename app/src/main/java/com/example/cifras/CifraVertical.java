@@ -21,6 +21,11 @@ public class CifraVertical extends Cifra implements Chaveiro{
             return "Chave deve ser número";
         }
         for (String palavra : frase) {
+            // Espaços seguidos geram palavras vazias: mantém o espaço e avança
+            if (palavra.isEmpty()) {
+                tudo.append(' ');
+                continue;
+            }
             String[] mensagem = palavra.split("");
             int tamanho = mensagem.length;
             int dim = tamanho / chave;//numero de colunas
@@ -110,6 +115,10 @@ public class CifraVertical extends Cifra implements Chaveiro{
         StringBuilder cifrada = new StringBuilder();
         String dir = dados.getDirecao().toUpperCase();
         for (String palavra:mensagem){
+            if (palavra.isEmpty()) {
+                cifrada.append(' ');
+                continue;
+            }
             StringBuilder aux = new StringBuilder(palavra);
             int sobra = palavra.length() % chave;
             String[] firstPart;

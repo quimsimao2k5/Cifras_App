@@ -108,14 +108,24 @@ public class DetetorPortugues {
         }
     }
 
+    /** Separa o texto por espaços e remove tudo o que não for letra. */
+    private List<String> separaPalavras(String texto){
+        List<String> resultado = new ArrayList<>();
+        for (String p : texto.toLowerCase().split("\\s+")) {
+            String limpa = p.replaceAll("[^a-záàâãéèêíïóôõöúçñ]", "");
+            if (!limpa.isEmpty()) resultado.add(limpa);
+        }
+        return resultado;
+    }
+
     public void addPalavra(String pal){
         this.modificou=true;
-        this.palavras.addAll(Arrays.asList(pal.toLowerCase().replaceAll("[^a-zA-Záàâãéèêíïóôõöúçñ]","").split(" ")));
+        this.palavras.addAll(this.separaPalavras(pal));
     }
 
     public void removePalavra(String pal){
         this.modificou=true;
-        Arrays.asList(pal.toLowerCase().replaceAll("[^a-zA-Záàâãéèêíïóôõöúçñ]", "").split(" ")).forEach(this.palavras::remove);
+        this.separaPalavras(pal).forEach(this.palavras::remove);
     }
 
     public boolean ePalavraPortuguesa(String palavra) {

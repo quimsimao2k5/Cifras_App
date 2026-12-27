@@ -455,6 +455,16 @@ public class ExampleUnitTest {
         assertEquals("Chave deve ser número", vt.decifra(new DadosCifra("ABC", "abc", "C")));
     }
 
+    @Test(timeout = 5000)
+    public void vertical_espacosSeguidos() {
+        CifraVertical vt = new CifraVertical();
+        String original = "SEGUIR  PISTA   AMARELA";
+        for (String dir : new String[]{"C", "B"}) {
+            String cifrado = vt.cifra(new DadosCifra(original, "3", dir));
+            assertEquals(original, vt.decifra(new DadosCifra(cifrado, "3", dir)));
+        }
+    }
+
     // ===================== Horizontal =====================
 
     @Test
@@ -680,6 +690,40 @@ public class ExampleUnitTest {
         java.io.InputStream inputStream = new java.io.FileInputStream("src/main/assets/palavrasTugas.txt");
         DetetorPortugues detetor = new DetetorPortugues(inputStream);
         Model model = new Model(detetor);
-        assertEquals("Botas // Carangueijo", model.bestWord("satoB"));
+        assertEquals("Botas // Caranguejo", model.bestWord("satoB"));
+    }
+
+    @Test(timeout = 5000)
+    public void model_bestWord_espacosSeguidos() throws Exception {
+        java.io.InputStream inputStream = new java.io.FileInputStream("src/main/assets/palavrasTugas.txt");
+        Model model = new Model(new DetetorPortugues(inputStream));
+        assertTrue(model.bestWord("OLA  MUNDO").contains(" // "));
+    }
+
+    // ===================== Detetor de Português =====================
+
+    private DetetorPortugues detetorVazio() {
+        return new DetetorPortugues(new java.io.ByteArrayInputStream(new byte[0]));
+    }
+
+    @Test
+    public void detetor_adicionaVariasPalavras() {
+        DetetorPortugues detetor = detetorVazio();
+        detetor.addPalavra("  Boa   noite, coração! ");
+        assertTrue(detetor.ePalavraPortuguesa("boa"));
+        assertTrue(detetor.ePalavraPortuguesa("noite"));
+        assertTrue(detetor.ePalavraPortuguesa("coração"));
+        assertFalse(detetor.ePalavraPortuguesa("boanoitecoração"));
+        assertFalse(detetor.ePalavraPortuguesa(""));
+    }
+
+    @Test
+    public void detetor_removeVariasPalavras() {
+        DetetorPortugues detetor = detetorVazio();
+        detetor.addPalavra("boa noite tenda");
+        detetor.removePalavra("boa tenda");
+        assertFalse(detetor.ePalavraPortuguesa("boa"));
+        assertFalse(detetor.ePalavraPortuguesa("tenda"));
+        assertTrue(detetor.ePalavraPortuguesa("noite"));
     }
 }
