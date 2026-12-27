@@ -726,4 +726,46 @@ public class ExampleUnitTest {
         assertFalse(detetor.ePalavraPortuguesa("tenda"));
         assertTrue(detetor.ePalavraPortuguesa("noite"));
     }
+
+    private DetetorPortugues detetorCom(String palavras) {
+        DetetorPortugues detetor = detetorVazio();
+        detetor.addPalavra(palavras);
+        return detetor;
+    }
+
+    @Test
+    public void score_duasPalavrasValemMaisQueUmaPopular() {
+        DetetorPortugues detetor = detetorCom("seu ele noite para");
+        assertTrue(detetor.ratingFrase("xseuxelex") > detetor.ratingFrase("xxxxparax"));
+        assertTrue(detetor.ratingFrase("xseuxelex") > detetor.ratingFrase("xxxxnoitex"));
+    }
+
+    @Test
+    public void score_palavraInteiraValeMaisQuePartida() {
+        DetetorPortugues detetor = detetorCom("para pa ra");
+        double inteira = detetor.ratingFrase("para");
+        detetor.removePalavra("para");
+        assertTrue(inteira > detetor.ratingFrase("para"));
+    }
+
+    @Test
+    public void score_ignoraAcentosEMaiusculas() {
+        DetetorPortugues detetor = detetorCom("coração");
+        assertEquals(detetor.ratingFrase("coração"), detetor.ratingFrase("CORACAO"), 0.0);
+        assertTrue(detetor.ratingFrase("CORACAO") > detetor.ratingFrase("CORACOA"));
+    }
+
+    @Test
+    public void score_textoCurtoNaoGanhaPorAcaso() {
+        DetetorPortugues detetor = detetorCom("por arvore mais");
+        assertTrue(detetor.ratingFrase("PROCUREMAARVOREMAISALTA") > detetor.ratingFrase("PORR"));
+    }
+
+    @Test
+    public void score_simbolosPorDecifrarDescontam() {
+        DetetorPortugues detetor = detetorCom("noite");
+        assertTrue(detetor.ratingFrase("noite") > detetor.ratingFrase("&&noite&&"));
+        assertEquals(0.0, detetor.ratingFrase(""), 0.0);
+        assertEquals(0.0, detetor.ratingFrase("&& 12"), 0.0);
+    }
 }

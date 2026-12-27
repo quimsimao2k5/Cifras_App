@@ -6,8 +6,8 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.text.Normalizer;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -17,7 +17,16 @@ import java.util.TreeSet;
 
 public class DetetorPortugues {
 
+    // Cada letra explicada por uma palavra vale UNIDADE; a popularidade das letras
+    // (no máximo 1463 por letra) soma menos de 1% disso, por isso só desempata.
+    private static final long UNIDADE = 150_000;
+    // Letras "por explicar" somadas a todos os textos, para que um texto curto
+    // não ganhe só por conter uma palavra por acaso (ex: "PORR" no Passa Melros).
+    private static final int DESCONTO_TEXTO_CURTO = 5;
+
     private Set<String> palavras;
+    private Set<String> palavrasSemAcentos = new HashSet<>(); // índice usado pelo score
+    private int maiorPalavra = 0;
     private Map<Character,Double> letras;
     private String ficheiro;
     private Boolean modificou = false;
@@ -90,6 +99,7 @@ public class DetetorPortugues {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        this.atualizaIndice();
     }
 
     public void updateFicheiro(){
@@ -121,11 +131,13 @@ public class DetetorPortugues {
     public void addPalavra(String pal){
         this.modificou=true;
         this.palavras.addAll(this.separaPalavras(pal));
+        this.atualizaIndice();
     }
 
     public void removePalavra(String pal){
         this.modificou=true;
         this.separaPalavras(pal).forEach(this.palavras::remove);
+        this.atualizaIndice();
     }
 
     public boolean ePalavraPortuguesa(String palavra) {
@@ -133,57 +145,76 @@ public class DetetorPortugues {
         return palavras.contains(palavra.toLowerCase());
     }
 
-    public String[] esuperPalavra(String palavra){
-        if (palavra == null || palavra.isEmpty()) return new String[0];
+    private static String semAcentos(String texto){
+        String minusculas = texto.toLowerCase();
+        for (int i = 0; i < minusculas.length(); i++) {
+            if (minusculas.charAt(i) > 127) {
+                return Normalizer.normalize(minusculas, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+            }
+        }
+        return minusculas;
+    }
 
-        String[] counter = new String[2];
-        counter[0]="0";
-        counter[1]="xxx";
-        String alvo = palavra.toLowerCase();
-        int tamanho = alvo.length();
+    private void atualizaIndice(){
+        Set<String> indice = new HashSet<>();
+        int maior = 0;
+        for (String p : this.palavras) {
+            // Palavras de uma letra não provam nada: qualquer texto as contém
+            if (p.length() < 2) continue;
+            String limpa = semAcentos(p);
+            indice.add(limpa);
+            maior = Math.max(maior, limpa.length());
+        }
+        this.palavrasSemAcentos = indice;
+        this.maiorPalavra = maior;
+    }
 
-        for (int i = 0; i < tamanho; i++) {
-            for (int j = i+1; j <=tamanho ; j++) {
-                String substring = alvo.substring(i,j);
-                if (this.ePalavraPortuguesa(substring)){
-                    int max = Math.max(Integer.parseInt(counter[0]),substring.length());
-                    if (max == substring.length()){
-                        counter[0]=Integer.toString(max);
-                        counter[1]=substring;
-                    }
+    /**
+     * Divide o texto na melhor combinação de palavras conhecidas, sem sobreposições.
+     * Cada palavra vale (letras - 1): várias palavras somam, mas uma palavra longa
+     * vale mais do que as mesmas letras partidas em palavras curtas.
+     */
+    private long pontosPalavra(String palavra){
+        int n = palavra.length();
+        long[] melhor = new long[n + 1]; // melhor[i] = máximo para as primeiras i letras
+        long popularidade = 0;
+        for (int i = 1; i <= n; i++) {
+            popularidade += Math.round(this.letras.get(palavra.charAt(i - 1)) * 100);
+            melhor[i] = melhor[i - 1];
+            for (int j = Math.max(0, i - this.maiorPalavra); j <= i - 2; j++) {
+                long pontos = melhor[j] + (i - j - 1) * UNIDADE;
+                if (pontos > melhor[i] && this.palavrasSemAcentos.contains(palavra.substring(j, i))) {
+                    melhor[i] = pontos;
                 }
             }
         }
-        return counter;
+        return melhor[n] + popularidade;
     }
 
-    private double simpleRating(String palavra){
-        return Arrays.stream(palavra.split(""))
-                .mapToDouble(l -> this.letras.getOrDefault(l.toLowerCase().charAt(0),0.0))
-                .sum();
-    }
-
-    private double ratingPalavra(String word){
-        if (ePalavraPortuguesa(word)){
-            return word.length()*this.simpleRating(word);
-        }
-        else {
-            String[] best = this.esuperPalavra(word);
-            return this.simpleRating(best[1]) * Integer.parseInt(best[0]);
-        }
-    }
-
+    /**
+     * Avalia o quanto o texto parece português, de 0 a cerca de 1, em proporção
+     * do seu comprimento. Ignora acentos, maiúsculas e pontuação.
+     */
     public double ratingFrase(String texto) {
-        String[] words = texto.split("\\s+");
-        List<String> wordsCorrigidas = new ArrayList<>();
-
-        for (String p : words) {
-            String palavraLimpa = p.replaceAll("[^a-zA-ZáàâãéèêíïóôõöúçñÁÀÂÃÉÈÊÍÏÓÔÕÖÚÇÑ&]", "");
-            if(!palavraLimpa.isEmpty()){
-                wordsCorrigidas.add(palavraLimpa);
+        String limpo = semAcentos(texto);
+        long pontos = 0;
+        int total = 0;
+        int inicio = -1;
+        for (int i = 0; i <= limpo.length(); i++) {
+            char c = i < limpo.length() ? limpo.charAt(i) : ' ';
+            if (c >= 'a' && c <= 'z') {
+                if (inicio < 0) inicio = i;
+                total++;
+                continue;
             }
+            if (inicio >= 0) {
+                pontos += this.pontosPalavra(limpo.substring(inicio, i));
+                inicio = -1;
+            }
+            // Números e '&' (símbolo por decifrar) contam como texto por explicar
+            if (Character.isDigit(c) || c == '&') total++;
         }
-        return wordsCorrigidas.stream().mapToDouble(this::ratingPalavra).sum();
+        return total == 0 ? 0 : (double) pontos / (UNIDADE * (total + DESCONTO_TEXTO_CURTO));
     }
 
 }
