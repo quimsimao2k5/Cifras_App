@@ -40,6 +40,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.Supplier;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -59,6 +62,8 @@ public class MainActivity extends AppCompatActivity {
     private DrawerLayout drawerLayout;
     private ActionBarDrawerToggle toggle;
     private boolean isLocked = false; // Estado do cadeado (false = aberto, true = fechado)
+    // Uma só thread: as cifras guardam estado e não podem correr em simultâneo
+    private final ExecutorService calculos = Executors.newSingleThreadExecutor();
 
 
 
@@ -254,16 +259,30 @@ public class MainActivity extends AppCompatActivity {
         DadosCifra dados = new DadosCifra(mensagem, chave, direcao, algoritmo);
 
         // Verificar estado do cadeado e chamar método apropriado
-        String resultado;
-        if (isLocked) {
-            // Modo cifrar (cadeado fechado)
-            resultado = model.cifra(dados);
-        } else {
-            // Modo decifrar (cadeado aberto)
-            resultado = model.decifra(dados);
-        }
+        boolean cifrar = isLocked;
+        calculaEMostra(() -> cifrar ? model.cifra(dados) : model.decifra(dados));
+    }
 
-        typingInsert(deciferedText, resultado, 20, 3);
+    /** Faz o cálculo fora da thread da interface, para o ecrã não bloquear, e mostra o resultado. */
+    private void calculaEMostra(Supplier<String> calculo) {
+        deciferButton.setEnabled(false);
+        magicButton.setEnabled(false);
+        calculos.execute(() -> {
+            String resultado = calculo.get();
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                boolean temTexto = !mensagemCodificadaInput.getEditText().getText().toString().trim().isEmpty();
+                deciferButton.setEnabled(temTexto);
+                magicButton.setEnabled(temTexto);
+                typingInsert(deciferedText, resultado, 20, 3);
+            });
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        calculos.shutdown();
+        super.onDestroy();
     }
 
     private void typingInsert(TextInputLayout widget, String text, int delay, int intensity) {
@@ -275,6 +294,8 @@ public class MainActivity extends AppCompatActivity {
         Handler handler = new Handler(Looper.getMainLooper());
 
         char[] finalText = text.toCharArray();
+        // Textos longos revelam várias letras de cada vez, para a animação não passar dos 5 segundos
+        final int porPasso = 1 + finalText.length / 40;
         Runnable[] revealAt = new Runnable[1];
         revealAt[0] = new Runnable() {
             int pos = 0;
@@ -300,11 +321,11 @@ public class MainActivity extends AppCompatActivity {
                 } else {
                     // Fixa o carácter correto
                     StringBuilder sb = new StringBuilder();
-                    for (int i = 0; i <= pos; i++) {
+                    pos = Math.min(pos + porPasso, finalText.length);
+                    for (int i = 0; i < pos; i++) {
                         sb.append(finalText[i]);
                     }
                     editText.setText(sb.toString());
-                    pos++;
                     step = 0;
                     handler.postDelayed(this, delay * 3L);
                 }
@@ -317,7 +338,6 @@ public class MainActivity extends AppCompatActivity {
 
     public void magicButtonAction(){
         String mensagem = mensagemCodificadaInput.getEditText().getText().toString();
-        String resultado = model.bestWord(mensagem);
-        this.typingInsert(deciferedText,resultado,20,3);
+        calculaEMostra(() -> model.bestWord(mensagem));
     }
 }

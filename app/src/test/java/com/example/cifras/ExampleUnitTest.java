@@ -515,7 +515,46 @@ public class ExampleUnitTest {
         java.io.InputStream inputStream = new java.io.FileInputStream("src/main/assets/palavrasTugas.txt");
         DetetorPortugues detetor = new DetetorPortugues(inputStream);
         Anagrama ana = new Anagrama(detetor);
-        assertEquals("amor--ramo", ana.decifra(new DadosCifra("amro")));
+        assertEquals("amor--mora--ramo--mar o", ana.decifra(new DadosCifra("amro")));
+    }
+
+    private Anagrama anagramaCom(String palavras, int nucleos) {
+        return new Anagrama(new DetetorPortugues(lista(palavras)), nucleos);
+    }
+
+    @Test
+    public void anagrama_ordenaPorFrequencia() {
+        assertEquals("amor--ramo", anagramaCom("amor\nramo\n", 1).decifra(new DadosCifra("ROMA")));
+        assertEquals("ramo--amor", anagramaCom("ramo\namor\n", 1).decifra(new DadosCifra("ROMA")));
+    }
+
+    @Test
+    public void anagrama_variasPalavras() {
+        Anagrama ana = anagramaCom("noite\nescura\nescuta\n", 1);
+        assertEquals("escura noite", ana.decifra(new DadosCifra("ncoiusterea")));
+        assertEquals("escura noite", ana.decifra(new DadosCifra("OCTI NEURASE")));
+    }
+
+    @Test
+    public void anagrama_acentos() {
+        assertEquals("coração", anagramaCom("coração\n", 1).decifra(new DadosCifra("OACAROC")));
+    }
+
+    @Test
+    public void anagrama_letrasPorExplicar() {
+        Anagrama ana = anagramaCom("noite\n", 1);
+        assertEquals("noite (sobra: xz)", ana.decifra(new DadosCifra("zetinox")));
+        assertEquals("Nenhum anagrama encontrado", ana.decifra(new DadosCifra("bcdfg")));
+    }
+
+    @Test(timeout = 20000)
+    public void anagrama_multicoreDaOMesmoResultado() throws Exception {
+        String asset = "src/main/assets/palavrasTugas.txt";
+        Anagrama um = new Anagrama(new DetetorPortugues(new java.io.FileInputStream(asset)), 1);
+        Anagrama varios = new Anagrama(new DetetorPortugues(new java.io.FileInputStream(asset)), 4);
+        for (String m : new String[]{"tesouronafloresta", "encontronoparque", "omapaestanaigreja"}) {
+            assertEquals(um.decifra(new DadosCifra(m)), varios.decifra(new DadosCifra(m)));
+        }
     }
 
     @Test
@@ -536,8 +575,8 @@ public class ExampleUnitTest {
         java.io.InputStream inputStream = new java.io.FileInputStream("src/main/assets/palavrasTugas.txt");
         DetetorPortugues detetor = new DetetorPortugues(inputStream);
         Anagrama ana = new Anagrama(detetor);
-        assertEquals("Mensagem muito longa para Anagrama (máx 10 caracteres)",
-                ana.decifra(new DadosCifra("abcdefghijk")));
+        assertEquals("Mensagem muito longa para Anagrama (máx 30 letras)",
+                ana.decifra(new DadosCifra("abcdefghijklmnopqrstuvwxyzabcde")));
     }
 
     @Test
@@ -767,5 +806,31 @@ public class ExampleUnitTest {
         assertTrue(detetor.ratingFrase("noite") > detetor.ratingFrase("&&noite&&"));
         assertEquals(0.0, detetor.ratingFrase(""), 0.0);
         assertEquals(0.0, detetor.ratingFrase("&& 12"), 0.0);
+    }
+
+    @Test
+    public void detetor_guardaSoAsAlteracoesDoUtilizador() throws Exception {
+        java.io.File pasta = java.nio.file.Files.createTempDirectory("cifras").toFile();
+        DetetorPortugues antes = new DetetorPortugues(lista("casa\nrio\n"), pasta);
+        antes.addPalavra("bivaque");
+        antes.removePalavra("rio");
+        antes.updateFicheiro();
+
+        // A app é atualizada com uma lista nova: as alterações mantêm-se
+        DetetorPortugues depois = new DetetorPortugues(lista("casa\nrio\ntenda\n"), pasta);
+        assertTrue(depois.ePalavraPortuguesa("bivaque"));
+        assertTrue(depois.ePalavraPortuguesa("tenda"));
+        assertTrue(depois.ePalavraPortuguesa("casa"));
+        assertFalse(depois.ePalavraPortuguesa("rio"));
+
+        depois.addPalavra("rio"); // voltar a adicionar anula a remoção
+        depois.updateFicheiro();
+        assertTrue(new DetetorPortugues(lista("casa\nrio\n"), pasta).ePalavraPortuguesa("rio"));
+        for (java.io.File f : pasta.listFiles()) assertTrue(f.delete());
+        assertTrue(pasta.delete());
+    }
+
+    private java.io.InputStream lista(String palavras) {
+        return new java.io.ByteArrayInputStream(palavras.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 }

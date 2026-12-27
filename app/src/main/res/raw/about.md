@@ -36,8 +36,8 @@ Algoritmos com Chave:
 
 #### Reconhecimento de Palavras
 De modo a reconhecer palavras do alfabeto português, a app contém um reconhecedor de palavras, isto é um conjunto de palavras.
-Este conjunto contém inicialmente as palavras mais comuns da língua portuguesa.
-O reconhecedor consegue reconhecer superpalavras das palavras do conjunto, por exemplo, supondo que "amor" pertence ao conjunto das palavras do nosso reconhecedor, a palavra "amorosa" também é reconhecida por ser superpalavra de "amor".
+Este conjunto contém inicialmente cerca de 20 000 das palavras mais comuns do português europeu.
+Para avaliar um texto, o reconhecedor procura a combinação de palavras do conjunto que explica mais letras, mesmo que o texto não tenha espaços ou acentos. Por exemplo, em "SEMPREALERTA" reconhece "sempre" e "alerta".
 É possível modificar este conjunto na aba **Definições**, dando para acrescentar novas palavras, ou remover outras.
 
 ### Funcionalidades
@@ -86,10 +86,11 @@ Esta cifra é uma variante de outra bastante conhecida, a `Cifra de César`. A d
 Na cifra `Anagrama`, a mensagem cifrada resulta apenas de uma reorganização das letras da mensagem original.
 Ao cifrar, a app embaralha as letras da palavra ou expressão, produzindo uma nova ordem.
 
-Para decifrar, o processo já não é direto: a aplicação gera várias permutações possíveis das letras e avalia quais delas são mais compatíveis com padrões frequentes do português.
-Em seguida, recorre ao reconhecedor de palavras para atribuir uma pontuação a cada hipótese e devolve a solução com melhor classificação.
+Para decifrar, o processo já não é direto: a aplicação procura no reconhecedor combinações de palavras que usem exatamente as letras da mensagem.
+Mostra até 8 soluções, separadas por `--`, começando pelas que têm palavras mais comuns. A ordem das palavras dentro de cada solução não é conhecida.
+Se a mensagem tiver espaços, eles indicam o número de palavras. Se não houver solução exata, mostra a melhor aproximação e as letras que sobram.
 
-Por questões de desempenho, a implementação atual limita esta pesquisa a mensagens curtas.
+A pesquisa está limitada a 30 letras. Quanto mais longa for a mensagem, mais soluções possíveis existem e mais difícil é a certa aparecer.
 Na prática, esta cifra é especialmente útil quando se pretende esconder uma palavra sem recorrer a tabelas ou chaves adicionais.
 
 ### Caracol
@@ -255,6 +256,13 @@ Quando a palavra não preenche a grelha por completo, a última coluna fica apen
 
 Para decifrar, faz-se o processo inverso: reconstrói-se primeiro a distribuição da palavra pelas colunas, respeitando a direção escolhida e o número de linhas, e só depois se volta à leitura linha a linha.
 Isto permite recuperar a ordem original dos caracteres.
+
+## Créditos
+
+O conjunto de palavras foi criado a partir de:
+
+- [FrequencyWords](https://github.com/hermitdave/FrequencyWords), de Hermit Dave (CC BY-SA 4.0)
+- [Dicionário pt_PT do LibreOffice](https://github.com/LibreOffice/dictionaries), do Projeto Natura, Universidade do Minho (GPL/LGPL/MPL)
 
 <a id="autor"></a>
 ## Autor
