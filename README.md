@@ -170,6 +170,20 @@ Projeto em desenvolvimento ativo.
 - gestão do conjunto de palavras;
 - implementação de vários algoritmos de cifra.
 
+## Dicionário de palavras
+
+O ficheiro `app/src/main/assets/palavrasTugas.txt` tem cerca de 20 000 palavras, da mais para a menos frequente, e é gerado por:
+
+```bash
+python ferramentas/gera_dicionario.py
+```
+
+Para acrescentar palavras à lista da app, adiciona-as a `ferramentas/palavras_extra.txt` e volta a correr o script.
+
+Fontes, cujas licenças se aplicam à lista gerada:
+- [FrequencyWords](https://github.com/hermitdave/FrequencyWords), de Hermit Dave: frequência das palavras (CC BY-SA 4.0);
+- [Dicionário pt_PT do LibreOffice](https://github.com/LibreOffice/dictionaries), do Projeto Natura, Universidade do Minho: validação das palavras (GPL/LGPL/MPL).
+
 ## Autor
 
 **Quim**  

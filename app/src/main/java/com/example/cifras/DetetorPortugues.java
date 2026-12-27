@@ -2,14 +2,20 @@ package com.example.cifras;
 
 import android.content.Context;
 import java.io.BufferedReader;
-import java.io.FileWriter;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.text.Normalizer;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -24,40 +30,60 @@ public class DetetorPortugues {
     // não ganhe só por conter uma palavra por acaso (ex: "PORR" no Passa Melros).
     private static final int DESCONTO_TEXTO_CURTO = 5;
 
-    private Set<String> palavras;
-    private Set<String> palavrasSemAcentos = new HashSet<>(); // índice usado pelo score
-    private int maiorPalavra = 0;
+    // As alterações do utilizador ficam à parte da lista da app, para que uma
+    // atualização da lista chegue também a quem já a personalizou.
+    private static final String FICHEIRO_ADICIONADAS = "palavrasAdicionadas.txt";
+    private static final String FICHEIRO_REMOVIDAS = "palavrasRemovidas.txt";
+    // Posição das palavras do utilizador na lista por frequência
+    private static final int POSICAO_ADICIONADAS = 1000;
+
+    private final Set<String> palavrasBase = new LinkedHashSet<>(); // da mais para a menos frequente
+    private final Set<String> adicionadas = new TreeSet<>();
+    private final Set<String> removidas = new TreeSet<>();
+    private volatile Set<String> palavrasSemAcentos = new HashSet<>(); // índice usado pelo score
+    private volatile int maiorPalavra = 0;
     private Map<Character,Double> letras;
-    private String ficheiro;
-    private Boolean modificou = false;
-    private Context context;
+    private final File pasta; // onde ficam as alterações do utilizador (null = não gravar)
+    private boolean modificou = false;
 
     public DetetorPortugues(Context context, String ficheiro){
-        this.init();
-        this.context = context.getApplicationContext();
-        this.ficheiro = ficheiro;
-        try {
-            // Tentar ler do armazenamento interno primeiro
-            java.io.File internalFile = new java.io.File(this.context.getFilesDir(), this.ficheiro);
-            if (internalFile.exists()) {
-                this.carregarDicionario(new java.io.FileInputStream(internalFile));
-            } else {
-                // Primeira vez: ler dos assets
-                InputStream is = this.context.getAssets().open(this.ficheiro);
-                this.carregarDicionario(is);
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        this(abreAsset(context, ficheiro), context.getApplicationContext().getFilesDir());
     }
 
     public DetetorPortugues(InputStream inputStream){
+        this(inputStream, null);
+    }
+
+    DetetorPortugues(InputStream inputStream, File pasta){
         this.init();
-        this.carregarDicionario(inputStream);
+        this.pasta = pasta;
+        lePalavras(inputStream, this.palavrasBase);
+        if (pasta != null) {
+            lePalavras(abreFicheiro(new File(pasta, FICHEIRO_ADICIONADAS)), this.adicionadas);
+            lePalavras(abreFicheiro(new File(pasta, FICHEIRO_REMOVIDAS)), this.removidas);
+        }
+        this.atualizaIndice();
+    }
+
+    private static InputStream abreAsset(Context context, String ficheiro){
+        try {
+            return context.getAssets().open(ficheiro);
+        } catch (IOException e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    private static InputStream abreFicheiro(File ficheiro){
+        try {
+            return ficheiro.exists() ? new FileInputStream(ficheiro) : null;
+        } catch (IOException e) {
+            e.printStackTrace();
+            return null;
+        }
     }
 
     private void init(){
-        this.palavras = new TreeSet<>();
         this.letras = new HashMap<>();
         this.letras.put('a',14.63);
         this.letras.put('b',1.04);
@@ -87,34 +113,35 @@ public class DetetorPortugues {
         this.letras.put('z',0.47);
     }
 
-    public void carregarDicionario(InputStream inputStream) {
+    private static void lePalavras(InputStream inputStream, Collection<String> destino) {
         if (inputStream == null) return;
-        try {
-            BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8))) {
             String linha;
             while ((linha = reader.readLine()) != null) {
-                palavras.add(linha.trim().toLowerCase());
+                String palavra = linha.trim().toLowerCase();
+                if (!palavra.isEmpty()) destino.add(palavra);
             }
-            reader.close();
         } catch (IOException e) {
             e.printStackTrace();
         }
-        this.atualizaIndice();
     }
 
+    private static void gravaPalavras(File ficheiro, Collection<String> palavras) throws IOException {
+        try (Writer writer = new OutputStreamWriter(new FileOutputStream(ficheiro), StandardCharsets.UTF_8)) {
+            for (String pal : palavras) writer.write(pal + "\n");
+        }
+    }
+
+    /** Grava as palavras que o utilizador adicionou ou removeu, se houver alterações. */
     public void updateFicheiro(){
-        if(this.modificou) {
-            try {
-                java.io.File internalFile = new java.io.File(this.context.getFilesDir(), this.ficheiro);
-                FileWriter writer = new FileWriter(internalFile, false);
-                for (String pal : this.palavras)
-                    writer.write(pal + "\n");
-                writer.close();
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            } finally {
-                this.modificou = false;
-            }
+        if (!this.modificou || this.pasta == null) return;
+        try {
+            gravaPalavras(new File(this.pasta, FICHEIRO_ADICIONADAS), this.adicionadas);
+            gravaPalavras(new File(this.pasta, FICHEIRO_REMOVIDAS), this.removidas);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        } finally {
+            this.modificou = false;
         }
     }
 
@@ -128,37 +155,61 @@ public class DetetorPortugues {
         return resultado;
     }
 
-    public void addPalavra(String pal){
-        this.modificou=true;
-        this.palavras.addAll(this.separaPalavras(pal));
+    public synchronized void addPalavra(String pal){
+        this.modificou = true;
+        for (String p : this.separaPalavras(pal)) {
+            this.removidas.remove(p);
+            if (!this.palavrasBase.contains(p)) this.adicionadas.add(p);
+        }
         this.atualizaIndice();
     }
 
-    public void removePalavra(String pal){
-        this.modificou=true;
-        this.separaPalavras(pal).forEach(this.palavras::remove);
+    public synchronized void removePalavra(String pal){
+        this.modificou = true;
+        for (String p : this.separaPalavras(pal)) {
+            this.adicionadas.remove(p);
+            if (this.palavrasBase.contains(p)) this.removidas.add(p);
+        }
         this.atualizaIndice();
     }
 
     public boolean ePalavraPortuguesa(String palavra) {
-        if (palavras.isEmpty()) return false;
-        return palavras.contains(palavra.toLowerCase());
+        String p = palavra.toLowerCase();
+        return this.adicionadas.contains(p) || (this.palavrasBase.contains(p) && !this.removidas.contains(p));
     }
 
-    private static String semAcentos(String texto){
-        String minusculas = texto.toLowerCase();
-        for (int i = 0; i < minusculas.length(); i++) {
-            if (minusculas.charAt(i) > 127) {
-                return Normalizer.normalize(minusculas, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+    /** Todas as palavras conhecidas, da mais para a menos frequente. */
+    public synchronized List<String> palavrasPorFrequencia(){
+        List<String> todas = new ArrayList<>(this.palavrasBase);
+        todas.removeAll(this.removidas);
+        todas.addAll(Math.min(POSICAO_ADICIONADAS, todas.size()), this.adicionadas);
+        return todas;
+    }
+
+    /** Passa a minúsculas e tira os acentos: "Coração" fica "coracao". */
+    static String semAcentos(String texto){
+        StringBuilder sb = new StringBuilder(texto.length());
+        for (char c : texto.toLowerCase().toCharArray()) {
+            switch (c) {
+                case 'á': case 'à': case 'â': case 'ã': case 'ä': sb.append('a'); break;
+                case 'é': case 'è': case 'ê': case 'ë': sb.append('e'); break;
+                case 'í': case 'ì': case 'î': case 'ï': sb.append('i'); break;
+                case 'ó': case 'ò': case 'ô': case 'õ': case 'ö': sb.append('o'); break;
+                case 'ú': case 'ù': case 'û': case 'ü': sb.append('u'); break;
+                case 'ç': sb.append('c'); break;
+                case 'ñ': sb.append('n'); break;
+                default:
+                    // Ignora acentos escritos como carácter separado
+                    if (c < '\u0300' || c > '\u036f') sb.append(c);
             }
         }
-        return minusculas;
+        return sb.toString();
     }
 
     private void atualizaIndice(){
         Set<String> indice = new HashSet<>();
         int maior = 0;
-        for (String p : this.palavras) {
+        for (String p : this.palavrasPorFrequencia()) {
             // Palavras de uma letra não provam nada: qualquer texto as contém
             if (p.length() < 2) continue;
             String limpa = semAcentos(p);
