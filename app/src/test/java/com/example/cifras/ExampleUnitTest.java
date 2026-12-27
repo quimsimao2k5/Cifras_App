@@ -739,6 +739,14 @@ public class ExampleUnitTest {
         assertTrue(model.bestWord("OLA  MUNDO").contains(" // "));
     }
 
+    // ===================== Leitor de texto =====================
+
+    @Test
+    public void leitorTexto_juntaLinhasEEspacos() {
+        assertEquals("SO IOBS OLA", LeitorTexto.limpa("  SO  IOBS\nOLA\n"));
+        assertEquals("", LeitorTexto.limpa(" \n "));
+    }
+
     // ===================== Detetor de Português =====================
 
     private DetetorPortugues detetorVazio() {

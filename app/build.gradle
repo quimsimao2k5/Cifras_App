@@ -16,12 +16,24 @@ android {
         versionName "1.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+
+        // O leitor de texto traz ~5 MB por arquitetura: inclui só as dos telemóveis.
+        // Para usar um emulador no PC, acrescentar 'x86_64'.
+        ndk {
+            abiFilters 'arm64-v8a', 'armeabi-v7a'
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    packaging {
+        jniLibs {
+            // Comprime o leitor de texto dentro do APK, que é enviado diretamente para os telemóveis
+            useLegacyPackaging true
         }
     }
     compileOptions {
@@ -35,6 +47,7 @@ dependencies {
     implementation libs.material
     implementation libs.activity
     implementation libs.constraintlayout
+    implementation libs.mlkit.text.recognition
     testImplementation libs.junit
     androidTestImplementation libs.ext.junit
     androidTestImplementation libs.espresso.core

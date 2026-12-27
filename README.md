@@ -16,6 +16,7 @@ A app inclui:
 - **Menu lateral** com acesso à página principal, definições e about.
 - **Toolbar** com alternância entre modo decifrar e modo cifrar.
 - **Reconhecedor de palavras portuguesas** usado no Botão Mágico e no algoritmo de Anagrama.
+- **Leitura de texto a partir de uma imagem**, da câmara ou da galeria, feita no telemóvel com o ML Kit.
 - **Editor do vocabulário** para adicionar ou remover palavras do conjunto interno.
 - **Render de Markdown** na página About, com tabelas e navegação interna.
 

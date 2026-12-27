@@ -42,6 +42,10 @@ Para avaliar um texto, o reconhecedor procura a combinação de palavras do conj
 
 ### Funcionalidades
 
+#### Ler texto de uma imagem
+O ícone da câmara, na caixa da mensagem, permite tirar uma fotografia ou escolher uma imagem da galeria e transcrever o texto para a caixa.
+A leitura é feita no telemóvel, com o *ML Kit* da Google. Convém rever o resultado antes de decifrar, sobretudo com letra manuscrita.
+
 #### Decifrar
 Logo na abertura a aplicação abre no menu principal na opção de decifrar (cadeado aberto).
 Dependendo das necessidades do algoritmo, caixas de texto e botões aparecem para o utilizador colocar as chaves do algoritmo.

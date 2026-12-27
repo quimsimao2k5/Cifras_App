@@ -64,6 +64,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean isLocked = false; // Estado do cadeado (false = aberto, true = fechado)
     // Uma só thread: as cifras guardam estado e não podem correr em simultâneo
     private final ExecutorService calculos = Executors.newSingleThreadExecutor();
+    private LeitorTexto leitorTexto;
 
 
 
@@ -161,6 +162,14 @@ public class MainActivity extends AppCompatActivity {
                 magicButton.setEnabled(temTexto);
             }
         });
+
+        //ler a mensagem de uma imagem
+        leitorTexto = new LeitorTexto(this, texto -> {
+            EditText mensagem = mensagemCodificadaInput.getEditText();
+            mensagem.setText(texto);
+            mensagem.setSelection(mensagem.length());
+        });
+        mensagemCodificadaInput.setEndIconOnClickListener(v -> leitorTexto.escolheImagem());
 
         //acoes dos botoes
         deciferButton.setOnClickListener(v -> this.decifra());
@@ -282,6 +291,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         calculos.shutdown();
+        leitorTexto.fecha();
         super.onDestroy();
     }
 

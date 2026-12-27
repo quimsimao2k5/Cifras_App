@@ -25,6 +25,16 @@
     <string name="palAdd">Palavras (separadas por espaço)</string>
     <string name="adicionarSet">Adicionar</string>
     <string name="removerSet">Remover</string>
+    <string name="ler_imagem">Ler texto de uma imagem</string>
+    <string name="a_ler_imagem">A ler a imagem…</string>
+    <string name="imagem_sem_texto">Não encontrei texto na imagem</string>
+    <string name="erro_ler_imagem">Não foi possível ler a imagem</string>
+    <string name="erro_sem_camara">Não há nenhuma app de câmara disponível</string>
+    <string name="erro_sem_galeria">Não há nenhuma app de galeria disponível</string>
+    <string-array name="origens_imagem">
+        <item>Tirar fotografia</item>
+        <item>Escolher da galeria</item>
+    </string-array>
     <string-array name="algoritmos_array">
         <item>Alfabeto Invertido</item>
         <item>Alfabeto Transposto</item>
