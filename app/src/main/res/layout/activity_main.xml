@@ -38,10 +38,15 @@
 
         </com.google.android.material.appbar.AppBarLayout>
 
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/main"
             android:layout_width="match_parent"
-            android:layout_height="match_parent">
+            android:layout_height="wrap_content">
 
     <!-- Margens laterais para todo o conteúdo -->
     <androidx.constraintlayout.widget.Guideline
@@ -87,6 +92,7 @@
         app:layout_constraintTop_toBottomOf="@+id/mensagemCodificada_label">
 
     <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/mensagem_texto"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="@string/caixa_textoCodificado"
@@ -118,6 +124,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:inputType="none"
+            android:saveEnabled="false"
             android:text="@string/cifra_cesar"/>
 
     </com.google.android.material.textfield.TextInputLayout>
@@ -153,6 +160,7 @@
                 android:layout_marginTop="8dp">
 
                 <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/chave_texto"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="@string/chave_hint"
@@ -253,13 +261,47 @@
 
         <com.google.android.material.textfield.TextInputEditText
             android:layout_width="match_parent"
-            android:layout_height="175dp"
+            android:layout_height="wrap_content"
+            android:minHeight="175dp"
+            android:gravity="top|start"
             android:cursorVisible="false"
             android:focusable="true"
             android:hint="@string/decifered_msg_txt" />
     </com.google.android.material.textfield.TextInputLayout>
 
+    <LinearLayout
+        android:id="@+id/acoes_resultado"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="16dp"
+        android:gravity="end"
+        android:orientation="horizontal"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="@+id/guideline_end"
+        app:layout_constraintStart_toStartOf="@+id/guideline_start"
+        app:layout_constraintTop_toBottomOf="@+id/decifered_text">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/copiar_button"
+            style="@style/Widget.Material3.Button.TextButton.Icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/copiar"
+            app:icon="@drawable/ic_copy" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/partilhar_button"
+            style="@style/Widget.Material3.Button.TextButton.Icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/partilhar"
+            app:icon="@drawable/ic_share" />
+    </LinearLayout>
+
     </androidx.constraintlayout.widget.ConstraintLayout>
+
+        </androidx.core.widget.NestedScrollView>
 
     </LinearLayout>
 

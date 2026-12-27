@@ -547,6 +547,15 @@ public class ExampleUnitTest {
         assertEquals("Nenhum anagrama encontrado", ana.decifra(new DadosCifra("bcdfg")));
     }
 
+    @Test
+    public void anagrama_maximoDeSolucoes() {
+        Anagrama ana = anagramaCom("amor\nramo\nmora\n", 1);
+        ana.setMaxSolucoes(2);
+        assertEquals("amor--ramo", ana.decifra(new DadosCifra("ROMA")));
+        ana.setMaxSolucoes(20);
+        assertEquals("amor--ramo--mora", ana.decifra(new DadosCifra("ROMA")));
+    }
+
     @Test(timeout = 20000)
     public void anagrama_multicoreDaOMesmoResultado() throws Exception {
         String asset = "src/main/assets/palavrasTugas.txt";
@@ -739,6 +748,13 @@ public class ExampleUnitTest {
         assertTrue(model.bestWord("OLA  MUNDO").contains(" // "));
     }
 
+    @Test
+    public void model_emMaiusculas() {
+        assertEquals("CORAÇÃO", Model.emMaiusculas("coração"));
+        assertEquals("OLÁ MUNDO // Horizontal Chave: 5E", Model.emMaiusculas("olá Mundo // Horizontal Chave: 5E"));
+        assertEquals("", Model.emMaiusculas(""));
+    }
+
     // ===================== Leitor de texto =====================
 
     @Test
@@ -814,6 +830,15 @@ public class ExampleUnitTest {
         assertTrue(detetor.ratingFrase("noite") > detetor.ratingFrase("&&noite&&"));
         assertEquals(0.0, detetor.ratingFrase(""), 0.0);
         assertEquals(0.0, detetor.ratingFrase("&& 12"), 0.0);
+    }
+
+    @Test
+    public void detetor_listaAsAlteracoesDoUtilizador() {
+        DetetorPortugues detetor = new DetetorPortugues(lista("casa\nrio\n"));
+        detetor.addPalavra("casa tenda bivaque");
+        detetor.removePalavra("rio inexistente");
+        assertEquals(java.util.Arrays.asList("bivaque", "tenda"), detetor.palavrasAdicionadas());
+        assertEquals(java.util.Arrays.asList("rio"), detetor.palavrasRemovidas());
     }
 
     @Test

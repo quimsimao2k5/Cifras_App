@@ -1,6 +1,9 @@
 package com.example.cifras;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -12,6 +15,7 @@ import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import android.widget.Button;
@@ -23,7 +27,6 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -46,9 +49,15 @@ import java.util.function.Supplier;
 
 public class MainActivity extends AppCompatActivity {
 
+    private static final String ESTADO_ALGORITMO = "algoritmo";
+    private static final String ESTADO_CIFRAR = "cifrar";
+    private static final String ESTADO_RESULTADO = "resultado";
+
     private Model model;
     private TextInputLayout mensagemCodificadaInput;
     private TextInputLayout algoritmoMenu;
+    private TextView mensagemLabel;
+    private TextView algoritmoLabel;
     private AutoCompleteTextView autoCompleteTextView;
     private TextView chaveLabel;
     private TextInputLayout chaveInput;
@@ -65,6 +74,10 @@ public class MainActivity extends AppCompatActivity {
     // Uma só thread: as cifras guardam estado e não podem correr em simultâneo
     private final ExecutorService calculos = Executors.newSingleThreadExecutor();
     private LeitorTexto leitorTexto;
+    private Preferencias preferencias;
+    private View acoesResultado;
+    private String resultadoAtual = "";
+    private final Handler animacao = new Handler(Looper.getMainLooper());
 
 
 
@@ -90,10 +103,11 @@ public class MainActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, 0, systemBars.right, systemBars.bottom);
             return insets;
         });
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
         //botoes e textos
         mensagemCodificadaInput = findViewById(R.id.mensagemCodificada_input);
         algoritmoMenu = findViewById(R.id.algoritmo_menu);
+        mensagemLabel = findViewById(R.id.mensagemCodificada_label);
+        algoritmoLabel = findViewById(R.id.algoritmo_label);
         autoCompleteTextView = findViewById(R.id.autoCompleteTextView);
         chaveInput = findViewById(R.id.chave_input);
         chaveLabel = findViewById(R.id.chave_label);
@@ -104,6 +118,9 @@ public class MainActivity extends AppCompatActivity {
         direction2 = findViewById(R.id.direction2);
         switchDir = findViewById(R.id.switch_dir);
         directionInfo = findViewById(R.id.direction_info);
+
+        acoesResultado = findViewById(R.id.acoes_resultado);
+        preferencias = new Preferencias(this);
 
         //visibilidades iniciais
         chaveInput.setVisibility(TextInputLayout.GONE);
@@ -116,34 +133,11 @@ public class MainActivity extends AppCompatActivity {
         autoCompleteTextView.setAdapter(adapter);
 
         //trata visibilidades
-        autoCompleteTextView.setOnItemClickListener(((parent, view, position, id) -> {
+        autoCompleteTextView.setOnItemClickListener((parent, view, position, id) -> {
             String selectedItem = (String) parent.getItemAtPosition(position);
-
-            if (model.isChaveiro(selectedItem)) {
-                chaveInput.setVisibility(TextInputLayout.VISIBLE);
-                chaveLabel.setVisibility(TextView.VISIBLE);
-                if (model.isDirectionable(selectedItem)) {
-                    chaveInput.getEditText().setInputType(InputType.TYPE_CLASS_NUMBER);
-                    char cl = model.direcaoSetas(selectedItem);
-                    if (cl == 'v') {
-                        direction1.setText(R.string.arrow_up);
-                        direction2.setText(R.string.arrow_down);
-                    } else if (cl == 'h') {
-                        direction1.setText(R.string.arrow_left);
-                        direction2.setText(R.string.arrow_right);
-                    }
-                    directionInfo.setVisibility(LinearLayout.VISIBLE);
-                } else {
-                    directionInfo.setVisibility(LinearLayout.GONE);
-                    chaveInput.getEditText().setInputType(InputType.TYPE_CLASS_TEXT);
-                }
-            } else {
-                chaveInput.getEditText().setInputType(InputType.TYPE_CLASS_TEXT);
-                chaveInput.setVisibility(TextInputLayout.GONE);
-                chaveLabel.setVisibility(TextView.GONE);
-                directionInfo.setVisibility(LinearLayout.GONE);
-            }
-        }));
+            preferencias.setUltimoAlgoritmo(selectedItem);
+            mostraCamposDaChave(selectedItem);
+        });
 
         //tratar dos clickables
         boolean temTextoInicial = !mensagemCodificadaInput.getEditText().getText().toString().trim().isEmpty();
@@ -174,6 +168,25 @@ public class MainActivity extends AppCompatActivity {
         //acoes dos botoes
         deciferButton.setOnClickListener(v -> this.decifra());
         magicButton.setOnClickListener(m->this.magicButtonAction());
+
+        findViewById(R.id.copiar_button).setOnClickListener(v -> this.copiaResultado());
+        findViewById(R.id.partilhar_button).setOnClickListener(v -> this.partilhaResultado());
+
+        //repor o que estava no ecrã (ex: ao rodar ou mudar o tema) ou o que se usou da última vez
+        String algoritmoInicial = "";
+        if (savedInstanceState != null) {
+            isLocked = savedInstanceState.getBoolean(ESTADO_CIFRAR);
+            algoritmoInicial = savedInstanceState.getString(ESTADO_ALGORITMO, "");
+        } else if (preferencias.temLembrar()) {
+            isLocked = preferencias.isUltimoModoCifrar();
+            algoritmoInicial = preferencias.getUltimoAlgoritmo();
+        }
+        if (Arrays.asList(items).contains(algoritmoInicial)) {
+            autoCompleteTextView.setText(algoritmoInicial, false); // false: não filtrar a lista
+            mostraCamposDaChave(algoritmoInicial);
+        }
+        mostraModo();
+        escreveResultado(savedInstanceState == null ? "" : savedInstanceState.getString(ESTADO_RESULTADO, ""), false);
 
         // Configurar DrawerLayout e NavigationView
         drawerLayout = findViewById(R.id.drawer_layout);
@@ -210,7 +223,42 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.toolbar_menu, menu);
+        menu.findItem(R.id.action_lock_toggle).setIcon(iconeModo());
         return true;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Pode ter mudado nas definições
+        model.setSolucoesAnagrama(preferencias.getSolucoesAnagrama());
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(ESTADO_CIFRAR, isLocked);
+        outState.putString(ESTADO_ALGORITMO, autoCompleteTextView.getText().toString());
+        outState.putString(ESTADO_RESULTADO, resultadoAtual);
+    }
+
+    private int iconeModo() {
+        return isLocked ? R.drawable.ic_lock_closed : R.drawable.ic_lock_open;
+    }
+
+    /** Mostra a chave e a direção só nos algoritmos que as usam. */
+    private void mostraCamposDaChave(String algoritmo) {
+        boolean temChave = model.isChaveiro(algoritmo);
+        boolean temDirecao = temChave && model.isDirectionable(algoritmo);
+        chaveInput.setVisibility(temChave ? View.VISIBLE : View.GONE);
+        chaveLabel.setVisibility(temChave ? View.VISIBLE : View.GONE);
+        directionInfo.setVisibility(temDirecao ? View.VISIBLE : View.GONE);
+        chaveInput.getEditText().setInputType(temDirecao ? InputType.TYPE_CLASS_NUMBER : InputType.TYPE_CLASS_TEXT);
+        if (temDirecao) {
+            boolean vertical = model.direcaoSetas(algoritmo) == 'v';
+            direction1.setText(vertical ? R.string.arrow_up : R.string.arrow_left);
+            direction2.setText(vertical ? R.string.arrow_down : R.string.arrow_right);
+        }
     }
 
     @Override
@@ -219,19 +267,24 @@ public class MainActivity extends AppCompatActivity {
             // Alternar estado do cadeado
             isLocked = !isLocked;
 
-            // Mudar o ícone baseado no estado
-            if (isLocked) {
-                item.setIcon(R.drawable.ic_lock_closed);
-                deciferButton.setText(R.string.cipher_button_text); // Muda para "Cifrar"
-                magicButton.setVisibility(Button.GONE); // Esconde o botão mágico
-            } else {
-                item.setIcon(R.drawable.ic_lock_open);
-                deciferButton.setText(R.string.decifer_button_text); // Muda para "Decifrar"
-                magicButton.setVisibility(Button.VISIBLE); // Mostra o botão mágico
-            }
+            preferencias.setUltimoModoCifrar(isLocked);
+            item.setIcon(iconeModo());
+            mostraModo();
+            // O resultado que lá estava é do outro modo e ficaria com o nome errado
+            escreveResultado("", false);
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    /** Adapta os textos e botões do ecrã ao modo atual (cifrar ou decifrar). */
+    private void mostraModo() {
+        deciferButton.setText(isLocked ? R.string.cipher_button_text : R.string.decifer_button_text);
+        magicButton.setVisibility(isLocked ? Button.GONE : Button.VISIBLE);
+        mensagemLabel.setText(isLocked ? R.string.mensagem_original_label : R.string.mensagem_codificada_label);
+        mensagemCodificadaInput.setHint(getString(isLocked ? R.string.caixa_textoOriginal : R.string.caixa_textoCodificado));
+        algoritmoLabel.setText(isLocked ? R.string.algoritmo_cifrar_label : R.string.algoritmo_label);
+        deciferedText.setHint(getString(isLocked ? R.string.cifered_msg_txt : R.string.decifered_msg_txt));
     }
 
     protected void decifra() {
@@ -276,6 +329,7 @@ public class MainActivity extends AppCompatActivity {
     private void calculaEMostra(Supplier<String> calculo) {
         deciferButton.setEnabled(false);
         magicButton.setEnabled(false);
+        boolean modo = isLocked;
         calculos.execute(() -> {
             String resultado = calculo.get();
             runOnUiThread(() -> {
@@ -283,7 +337,8 @@ public class MainActivity extends AppCompatActivity {
                 boolean temTexto = !mensagemCodificadaInput.getEditText().getText().toString().trim().isEmpty();
                 deciferButton.setEnabled(temTexto);
                 magicButton.setEnabled(temTexto);
-                typingInsert(deciferedText, resultado, 20, 3);
+                // Se entretanto mudou de modo, o resultado já não interessa
+                if (modo == isLocked) mostraResultado(resultado);
             });
         });
     }
@@ -292,7 +347,40 @@ public class MainActivity extends AppCompatActivity {
     protected void onDestroy() {
         calculos.shutdown();
         leitorTexto.fecha();
+        animacao.removeCallbacksAndMessages(null);
         super.onDestroy();
+    }
+
+    private void mostraResultado(String texto) {
+        escreveResultado(preferencias.temMaiusculas() ? Model.emMaiusculas(texto) : texto, preferencias.temAnimacao());
+    }
+
+    private void copiaResultado() {
+        ClipboardManager area = getSystemService(ClipboardManager.class);
+        area.setPrimaryClip(ClipData.newPlainText(getString(R.string.app_name), resultadoAtual));
+        // A partir do Android 13 é o próprio sistema que mostra a confirmação
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            Toast.makeText(this, R.string.copiado, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void partilhaResultado() {
+        Intent partilha = new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, resultadoAtual);
+        startActivity(Intent.createChooser(partilha, null));
+    }
+
+    private void escreveResultado(String texto, boolean animado) {
+        resultadoAtual = texto;
+        acoesResultado.setVisibility(texto.isEmpty() ? View.GONE : View.VISIBLE);
+        // Para a animação anterior, que continuaria a escrever por cima
+        animacao.removeCallbacksAndMessages(null);
+        if (animado) {
+            typingInsert(deciferedText, texto, 20, 3);
+        } else {
+            deciferedText.getEditText().setText(texto);
+        }
     }
 
     private void typingInsert(TextInputLayout widget, String text, int delay, int intensity) {
@@ -301,7 +389,6 @@ public class MainActivity extends AppCompatActivity {
 
         Random random = new Random();
         String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%&*";
-        Handler handler = new Handler(Looper.getMainLooper());
 
         char[] finalText = text.toCharArray();
         // Textos longos revelam várias letras de cada vez, para a animação não passar dos 5 segundos
@@ -327,7 +414,7 @@ public class MainActivity extends AppCompatActivity {
                     sb.append(randChar);
                     editText.setText(sb.toString());
                     step++;
-                    handler.postDelayed(this, delay);
+                    animacao.postDelayed(this, delay);
                 } else {
                     // Fixa o carácter correto
                     StringBuilder sb = new StringBuilder();
@@ -337,13 +424,13 @@ public class MainActivity extends AppCompatActivity {
                     }
                     editText.setText(sb.toString());
                     step = 0;
-                    handler.postDelayed(this, delay * 3L);
+                    animacao.postDelayed(this, delay * 3L);
                 }
             }
         };
 
         editText.setText("");
-        handler.post(revealAt[0]);
+        animacao.post(revealAt[0]);
     }
 
     public void magicButtonAction(){

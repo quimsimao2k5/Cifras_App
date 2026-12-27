@@ -20,12 +20,13 @@ public class Anagrama extends Cifra{
     private static final int MAX_LETRAS = 30;
     private static final int LETRAS_MULTICORE = 15; // abaixo disto, criar threads não compensa
     private static final int MAX_PALAVRAS = 4;
-    private static final int MAX_SOLUCOES = 8;
+    static final int SOLUCOES_PADRAO = 8;
     private static final int MAX_SOBRAS = 4;
     private static final long TEMPO_LIMITE_NS = 3_000_000_000L;
 
     private final DetetorPortugues detetor;
     private final int nucleos;
+    private volatile int maxSolucoes = SOLUCOES_PADRAO;
 
     public Anagrama(DetetorPortugues detetor){
         this(detetor, Runtime.getRuntime().availableProcessors());
@@ -34,6 +35,11 @@ public class Anagrama extends Cifra{
     Anagrama(DetetorPortugues detetor, int nucleos){
         this.detetor = detetor;
         this.nucleos = nucleos;
+    }
+
+    /** Quantas soluções mostrar, no máximo, ao decifrar. */
+    public void setMaxSolucoes(int maxSolucoes) {
+        this.maxSolucoes = maxSolucoes;
     }
 
     @Override
@@ -142,7 +148,7 @@ public class Anagrama extends Cifra{
         }
     }
 
-    /** Procura as MAX_SOLUCOES combinações de menor custo, cortando cedo as que já não podem lá chegar. */
+    /** Procura as maxSolucoes combinações de menor custo, cortando cedo as que já não podem lá chegar. */
     private class Pesquisa {
         private final Palavra[][] porLetra = new Palavra[26][]; // palavras que contêm cada letra
         private final Integer[] ordemLetras = new Integer[26]; // da mais difícil de encaixar para a mais fácil
@@ -151,6 +157,7 @@ public class Anagrama extends Cifra{
         private final int minPalavras;
         private final int maxPalavras;
         private final int maxSobras;
+        private final int quantas = maxSolucoes; // fixo durante a pesquisa
         private final long prazo;
         private double custoMinimo = Double.MAX_VALUE;
         private int maiorPalavra = 0;
@@ -240,8 +247,8 @@ public class Anagrama extends Cifra{
             }
             synchronized (this.melhores) {
                 this.melhores.add(new Solucao(sb.toString(), total));
-                if (this.melhores.size() > MAX_SOLUCOES) this.melhores.pollLast();
-                if (this.melhores.size() == MAX_SOLUCOES) this.custoLimite = this.melhores.last().custo;
+                if (this.melhores.size() > this.quantas) this.melhores.pollLast();
+                if (this.melhores.size() == this.quantas) this.custoLimite = this.melhores.last().custo;
             }
         }
 

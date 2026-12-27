@@ -5,12 +5,16 @@
     <string name="algoritmo_label">Escolha o algoritmo de descodificação</string>
     <string name="chave_label">Chave (se necessário):</string>
     <string name="selecionar_algoritmo_hint">Algoritmo</string>
-    <string name="cifra_cesar">Escolha um algoritmo de decifração</string>
+    <string name="cifra_cesar">Escolha um algoritmo</string>
     <string name="chave_hint">Introduzir chave…</string>
     <string name="magic_button_text">✨ Magia 🪄</string>
     <string name="decifer_button_text">Decifrar</string>
     <string name="cipher_button_text">Cifrar</string>
     <string name="decifered_msg_txt">A sua mensagem decifrada</string>
+    <string name="mensagem_original_label">Mensagem original:</string>
+    <string name="caixa_textoOriginal">Escreva a mensagem que quer cifrar…</string>
+    <string name="algoritmo_cifrar_label">Escolha o algoritmo de codificação</string>
+    <string name="cifered_msg_txt">A sua mensagem cifrada</string>
     <string name="arrow_up">↑</string>
     <string name="arrow_down">↓</string>
     <string name="arrow_left">←</string>
@@ -21,6 +25,32 @@
     <string name="settings">Definições</string>
     <string name="home">Início</string>
     <string name="direcom">Direção</string>
+    <string name="apresentacao">Apresentação</string>
+    <string name="animacao">Animação das letras</string>
+    <string name="animacao_descricao">Mostra o resultado letra a letra. Se desligar, aparece logo completo.</string>
+    <string name="tema">Tema</string>
+    <string name="tema_sistema">Sistema</string>
+    <string name="tema_claro">Claro</string>
+    <string name="tema_escuro">Escuro</string>
+    <string name="maiusculas">Resultado em maiúsculas</string>
+    <string name="maiusculas_descricao">Mostra sempre a mensagem final em maiúsculas, seja qual for a cifra.</string>
+    <string name="comportamento">Comportamento</string>
+    <string name="lembrar">Lembrar o algoritmo e o modo</string>
+    <string name="lembrar_descricao">Ao abrir a app, volta ao último algoritmo usado e ao modo de cifrar ou decifrar.</string>
+    <string name="solucoes_anagrama">Máximo de soluções nos anagramas</string>
+    <string name="solucoes_3" translatable="false">3</string>
+    <string name="solucoes_8" translatable="false">8</string>
+    <string name="solucoes_20" translatable="false">20</string>
+    <string name="palavras_adicionadas">Palavras que adicionou (toque no × para remover)</string>
+    <string name="palavras_removidas">Palavras que removeu (toque no × para repor)</string>
+    <string name="remover_palavra">Remover %1$s</string>
+    <string name="repor_palavra">Repor %1$s</string>
+    <string name="ja_conhecidas">A app já conhecia essas palavras</string>
+    <string name="nao_conhecidas">Essas palavras não estão no vocabulário</string>
+    <string name="copiar">Copiar</string>
+    <string name="partilhar">Partilhar</string>
+    <string name="copiado">Resultado copiado</string>
+    <string name="vocabulario">Vocabulário</string>
     <string name="addVocab">De modo a reconhecer palavras no Botão Mágico e no Anagrama, a app alimenta-se de palavras portuguesas populares. Caso não reconheça palavras que tencionas podes adicionar aqui manualmente.</string>
     <string name="palAdd">Palavras (separadas por espaço)</string>
     <string name="adicionarSet">Adicionar</string>

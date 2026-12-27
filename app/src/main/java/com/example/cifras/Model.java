@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -18,7 +20,10 @@ public class Model {
     private Map<String,Cifra> cifras;
     public Set<String> chaveiros;
 
+    private static final String SEPARADOR = " // "; // entre a mensagem e a cifra usada, no botão mágico
+
     private DetetorPortugues detetor;
+    private Anagrama anagrama;
 
     public static Model getInstance(Context context) {
         if (instance == null) {
@@ -43,7 +48,8 @@ public class Model {
 
     private void init(){
         this.cifras = new HashMap<>();
-        this.cifras.put("Anagrama", new Anagrama(detetor));
+        this.anagrama = new Anagrama(detetor);
+        this.cifras.put("Anagrama", this.anagrama);
         this.cifras.put("Alfabeto Invertido",new CifraAlfaInvertido());
         this.cifras.put("Alfabeto Transposto", new CifraAlfaTrans());
         this.cifras.put("Caracol", new CifraCaracol());
@@ -223,6 +229,25 @@ public class Model {
 
     public void removePal(String pal){
         this.detetor.removePalavra(pal);
+    }
+
+    public List<String> palavrasAdicionadas(){
+        return this.detetor.palavrasAdicionadas();
+    }
+
+    public List<String> palavrasRemovidas(){
+        return this.detetor.palavrasRemovidas();
+    }
+
+    public void setSolucoesAnagrama(int quantas){
+        this.anagrama.setMaxSolucoes(quantas);
+    }
+
+    /** Passa a mensagem a maiúsculas, sem mexer no nome da cifra que o botão mágico acrescenta. */
+    static String emMaiusculas(String resultado){
+        int fim = resultado.lastIndexOf(SEPARADOR);
+        if (fim < 0) fim = resultado.length();
+        return resultado.substring(0, fim).toUpperCase(Locale.ROOT) + resultado.substring(fim);
     }
 
     public void gravaSetPalavras(){

@@ -40,6 +40,15 @@ Este conjunto contém inicialmente cerca de 20 000 das palavras mais comuns do p
 Para avaliar um texto, o reconhecedor procura a combinação de palavras do conjunto que explica mais letras, mesmo que o texto não tenha espaços ou acentos. Por exemplo, em "SEMPREALERTA" reconhece "sempre" e "alerta".
 É possível modificar este conjunto na aba **Definições**, dando para acrescentar novas palavras, ou remover outras.
 
+#### Definições
+Nas **Definições** também é possível:
+- escolher o tema claro, escuro ou igual ao do telemóvel;
+- desligar a animação das letras, para o resultado aparecer logo completo;
+- mostrar sempre o resultado em maiúsculas;
+- abrir a app com o último algoritmo e modo usados;
+- escolher quantas soluções aparecem, no máximo, nos anagramas;
+- ver as palavras que adicionou ou removeu e desfazer essas alterações.
+
 ### Funcionalidades
 
 #### Ler texto de uma imagem
@@ -91,7 +100,7 @@ Na cifra `Anagrama`, a mensagem cifrada resulta apenas de uma reorganização da
 Ao cifrar, a app embaralha as letras da palavra ou expressão, produzindo uma nova ordem.
 
 Para decifrar, o processo já não é direto: a aplicação procura no reconhecedor combinações de palavras que usem exatamente as letras da mensagem.
-Mostra até 8 soluções, separadas por `--`, começando pelas que têm palavras mais comuns. A ordem das palavras dentro de cada solução não é conhecida.
+Mostra até 8 soluções (número que pode mudar nas Definições), separadas por `--`, começando pelas que têm palavras mais comuns. A ordem das palavras dentro de cada solução não é conhecida.
 Se a mensagem tiver espaços, eles indicam o número de palavras. Se não houver solução exata, mostra a melhor aproximação e as letras que sobram.
 
 A pesquisa está limitada a 30 letras. Quanto mais longa for a mensagem, mais soluções possíveis existem e mais difícil é a certa aparecer.

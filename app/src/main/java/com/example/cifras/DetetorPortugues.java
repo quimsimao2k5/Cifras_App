@@ -178,6 +178,16 @@ public class DetetorPortugues {
         return this.adicionadas.contains(p) || (this.palavrasBase.contains(p) && !this.removidas.contains(p));
     }
 
+    /** Palavras que o utilizador acrescentou à lista da app. */
+    public synchronized List<String> palavrasAdicionadas(){
+        return new ArrayList<>(this.adicionadas);
+    }
+
+    /** Palavras da lista da app que o utilizador removeu. */
+    public synchronized List<String> palavrasRemovidas(){
+        return new ArrayList<>(this.removidas);
+    }
+
     /** Todas as palavras conhecidas, da mais para a menos frequente. */
     public synchronized List<String> palavrasPorFrequencia(){
         List<String> todas = new ArrayList<>(this.palavrasBase);
