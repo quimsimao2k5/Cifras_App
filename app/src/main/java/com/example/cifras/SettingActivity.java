@@ -23,7 +23,7 @@ public class SettingActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
 
-        model = Model.getInstance(); // Obtém a instância já criada no MainActivity
+        model = Model.getInstance(this);
 
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
@@ -66,8 +66,14 @@ public class SettingActivity extends AppCompatActivity {
     }
 
     @Override
-    public boolean onSupportNavigateUp() {
+    protected void onPause() {
+        super.onPause();
+        // Grava ao sair do ecrã, seja pela seta, pelo gesto de voltar ou ao mudar de app
         this.model.gravaSetPalavras();
+    }
+
+    @Override
+    public boolean onSupportNavigateUp() {
         finish();
         return true;
     }
